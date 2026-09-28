@@ -4,6 +4,8 @@ import {
   Package, Zap, CheckCircle, ChevronRight, Box,
   Trophy, Calendar, PlayCircle, MonitorPlay, Award, Star, Video
 } from 'lucide-react';
+import Auth from './Auth';
+import { storeProducts } from './data/products';
 
 // Dictionary mapping major Indian states to their respective major cities
 const STATE_CITY_MAP = {
@@ -19,32 +21,6 @@ const STATE_CITY_MAP = {
   "West Bengal": ["Kolkata", "Howrah", "Asansol", "Siliguri", "Durgapur"]
 };
 
-const PRODUCTS = [
-  {
-    id: 'p1',
-    name: 'Modular STEM Rover Kit',
-    price: 2499,
-    description: 'The ultimate 3D-printable robotics core. Includes ESP32 microcontroller, servos, and the proprietary Snap-Lock chassis base.',
-    image: 'https://images.unsplash.com/photo-1485827404703-89b55fcc595e?auto=format&fit=crop&q=80&w=800',
-    category: 'STEM Toys'
-  },
-  {
-    id: 'p2',
-    name: 'Backlit Custom Lithophane',
-    price: 999,
-    description: 'Turn your favorite memories into glowing 3D art. Upload your photo and we craft it into a detailed, backlit desktop display.',
-    image: 'https://images.unsplash.com/photo-1542204637-e1709439c279?auto=format&fit=crop&q=80&w=800',
-    category: 'Custom Gifts'
-  },
-  {
-    id: 'p3',
-    name: 'Segmented Dry Fruit Container',
-    price: 1299,
-    description: 'Premium food-safe PLA container with magnetic modular segments. Perfect for Diwali gifting.',
-    image: 'https://images.unsplash.com/photo-1583337130417-3346a1be7dee?auto=format&fit=crop&q=80&w=800',
-    category: 'Home & Decor'
-  }
-];
 
 const UPGRADE_PRODUCTS = [
   {
@@ -78,8 +54,10 @@ const LIVE_CLASSES = [
 export default function App() {
   const [activeTab, setActiveTab] = useState('store'); // store | upgrades | academy
   const [cart, setCart] = useState([]);
+  const [showAuth, setShowAuth] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
-  const [checkoutStatus, setCheckoutStatus] = useState('idle'); // idle | details | processing | success
+  const [checkoutStatus, setCheckoutStatus] = useState('idle');  // idle | details | processing | success
+  const [user, setUser] = useState(null);
 
   const [customerDetails, setCustomerDetails] = useState({
     name: '', email: '', phone: '', street: '', city: '', state: '', zip: ''
@@ -178,58 +156,80 @@ export default function App() {
     <div className="min-h-screen bg-slate-950 text-slate-100 font-sans selection:bg-indigo-500/30 pb-10">
       
       {/* Highly Visible Navigation Bar */}
-      <nav className="sticky top-0 z-40 border-b border-slate-700 bg-slate-900 shadow-lg">
+{/* Top Navigation */}
+   <nav className="bg-slate-900 border-b border-slate-800 sticky top-0 z-40 shadow-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-20">
-            {/* Logo */}
-            <div className="flex items-center space-x-3 cursor-pointer" onClick={() => handleNavClick('store')}>
-              <div className="p-2 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-400">
-                <Box className="w-6 h-6 text-white" />
-              </div>
-              <span className="text-2xl font-bold tracking-tight text-white hidden sm:block">
-                KraftedIn<span className="text-indigo-400">3D</span>
-              </span>
-            </div>
             
-            {/* Desktop Navigation Tabs */}
-            <div className="flex items-center space-x-4 md:space-x-8">
+            {/* Logo & Brand */}
+            <div className="flex items-center gap-3 cursor-pointer" onClick={() => setActiveTab('store')}>
+              
+              <img 
+                src="/logo-animated.gif" 
+                alt="KraftedIn3D Logo" 
+                className="h-16 w-22 object-contain drop-shadow-lg" 
+              />
+              
+              <div>
+                <h1 className="text-xl font-bold text-white tracking-tight leading-none">KraftedIn3D</h1>
+                <p className="text-[10px] text-slate-400 font-medium tracking-wider uppercase mt-0.5">Engineered Elegance</p>
+              </div>
+            </div>
+
+            {/* Navigation Tabs */}
+            <div className="hidden md:flex items-center bg-slate-900 p-1 rounded-xl border border-slate-800">
               <button 
-                onClick={() => handleNavClick('store')} 
-                className={`px-3 py-2 rounded-md font-bold text-lg transition-all ${activeTab === 'store' ? 'bg-indigo-600/20 text-indigo-400' : 'text-slate-300 hover:text-white hover:bg-slate-800'}`}
+                onClick={() => setActiveTab('store')} 
+                className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${activeTab === 'store' ? 'bg-slate-800 text-teal-400 shadow-sm' : 'text-slate-400 hover:text-white'}`}
               >
                 Store
               </button>
               <button 
-                onClick={() => handleNavClick('upgrades')} 
-                className={`px-3 py-2 rounded-md font-bold text-lg transition-all ${activeTab === 'upgrades' ? 'bg-indigo-600/20 text-indigo-400' : 'text-slate-300 hover:text-white hover:bg-slate-800'}`}
+                onClick={() => setActiveTab('upgrades')} 
+                className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${activeTab === 'upgrades' ? 'bg-slate-800 text-teal-400 shadow-sm' : 'text-slate-400 hover:text-white'}`}
               >
                 Upgrades
               </button>
               <button 
-                onClick={() => handleNavClick('academy')} 
-                className={`px-3 py-2 rounded-md font-bold text-lg transition-all ${activeTab === 'academy' ? 'bg-indigo-600/20 text-indigo-400' : 'text-slate-300 hover:text-white hover:bg-slate-800'}`}
+                onClick={() => setActiveTab('academy')} 
+                className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${activeTab === 'academy' ? 'bg-slate-800 text-teal-400 shadow-sm' : 'text-slate-400 hover:text-white'}`}
               >
                 Academy
               </button>
             </div>
 
-            {/* Cart Button */}
-            <button 
-              onClick={() => setIsCartOpen(true)}
-              className="relative p-3 bg-slate-800 hover:bg-slate-700 rounded-xl text-slate-100 transition-colors flex items-center group shadow-md"
-            >
-              <ShoppingCart className="w-6 h-6 mr-2" />
-              <span className="font-bold">Cart</span>
-              {cartItemCount > 0 && (
-                <span className="absolute -top-2 -right-2 flex h-6 w-6 items-center justify-center rounded-full bg-indigo-500 text-xs font-bold text-white shadow-lg group-hover:scale-110 transition-transform">
-                  {cartItemCount}
-                </span>
+            {/* Cart & Authentication */}
+            <div className="flex items-center gap-2">
+              <button onClick={() => setIsCartOpen(true)} className="relative p-2 text-slate-400 hover:text-teal-400 transition-colors">
+                <ShoppingCart size={24} />
+                {cart.length > 0 && (
+                  <span className="absolute top-0 right-0 -mt-1 -mr-1 bg-teal-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center shadow-lg">
+                    {cart.length}
+                  </span>
+                )}
+              </button>
+
+              {/* Vertical Divider */}
+              <div className="h-6 w-px bg-slate-700 mx-2 hidden sm:block"></div>
+
+              {/* User Greeting OR Login Button */}
+              {user ? (
+                <div className="hidden sm:flex items-center gap-2 text-slate-300 font-medium px-2 py-2">
+                  <span className="text-teal-400 capitalize">Hi, {user.name}</span>
+                </div>
+              ) : (
+                <button 
+                  onClick={() => setShowAuth(true)}
+                  className="hidden sm:block text-slate-400 hover:text-teal-400 font-medium px-2 py-2 transition-colors"
+                >
+                  Login
+                </button>
               )}
-            </button>
+            </div>
+
           </div>
         </div>
       </nav>
-
       <main className="min-h-[calc(100vh-80px)]">
         
         {/* === STORE TAB (DEFAULT) === */}
@@ -249,25 +249,52 @@ export default function App() {
 
             <section className="py-10">
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                  {PRODUCTS.map(product => (
-                    <div key={product.id} className="group flex flex-col bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden hover:border-indigo-500/50 transition-all shadow-xl">
-                      <div className="relative h-56 overflow-hidden bg-slate-800">
-                        <img src={product.image} alt={product.name} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 opacity-90 group-hover:opacity-100" />
-                      </div>
-                      <div className="p-6 flex flex-col flex-grow">
-                        <h3 className="text-xl font-bold mb-2">{product.name}</h3>
-                        <p className="text-sm text-slate-400 mb-6 flex-grow">{product.description}</p>
-                        <div className="flex items-center justify-between mt-auto">
-                          <span className="text-2xl font-black text-indigo-400">₹{product.price.toLocaleString('en-IN')}</span>
-                          <button onClick={() => addToCart(product)} className="p-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl transition-colors font-bold flex items-center">
-                            <Plus className="w-5 h-5 mr-1" /> Add
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+               {/* Inside the Store Tab Section */}
+<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+  {storeProducts.map((product) => (
+    <div key={product.id} className="bg-slate-900 rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-xl transition-all duration-300 group flex flex-col">
+      <div className="aspect-[4/3] overflow-hidden relative">
+        <img 
+          src={product.image} 
+          alt={product.name} 
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+        />
+        <div className="absolute top-4 right-4 bg-white/90 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-bold text-teal-700 shadow-sm">
+          {product.category}
+        </div>
+      </div>
+      
+      <div className="p-6 flex flex-col flex-grow">
+        <div className="flex justify-between items-start mb-2">
+          <h3 className="text-xl font-bold text-gray-900 leading-tight">{product.name}</h3>
+        </div>
+        
+        <div className="flex items-center gap-2 mb-4">
+          <div className="flex items-center text-amber-400">
+            <Star size={16} fill="currentColor" />
+            <span className="ml-1 text-sm font-bold text-gray-400">{product.rating}</span>
+          </div>
+          <span className="text-sm text-gray-400">({product.reviews} reviews)</span>
+        </div>
+
+        <p className="text-gray-600 text-sm mb-6 flex-grow">{product.description}</p>
+        
+        <div className="flex items-center justify-between mt-auto">
+          <div className="flex flex-col">
+            <span className="text-xs text-gray-400 font-medium uppercase tracking-wider">Price</span>
+            <span className="text-2xl font-black text-gray-400">₹{product.price}</span>
+          </div>
+          <button 
+            onClick={() => addToCart(product)}
+            className="bg-slate-900 hover:bg-teal-600 text-slate-400 px-5 py-3 rounded-xl font-bold transition-colors shadow-md shadow-slate-700"
+          >
+            Add to Cart
+          </button>
+        </div>
+      </div>
+    </div>
+  ))}
+</div>
               </div>
             </section>
           </div>
@@ -530,7 +557,12 @@ export default function App() {
           </div>
         </div>
       )}
-
+	{showAuth && (
+        <Auth 
+          onClose={() => setShowAuth(false)} 
+          onLogin={(userData) => setUser(userData)} 
+        />
+      )}
     </div>
   );
 }
